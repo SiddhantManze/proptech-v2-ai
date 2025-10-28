@@ -29,6 +29,7 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import React from 'react';
 import RealEstateChatbot from './components/RealEstateChatbot';
 import RecommendedPropertyDetailPage from './pages/RecommendedPropertyDetailPage';
+import PropertyViewPage from './pages/PropertyViewPage';
 
 const router = createBrowserRouter([
   {
@@ -78,7 +79,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/property-detail",
-        element: <PropertyDetailPage />,
+        element: <PropertyViewPage />,
       },
       {
         path: "/recommended-property-detail",

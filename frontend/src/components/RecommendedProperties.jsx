@@ -37,65 +37,57 @@ export default function RecommendedProperties() {
       setError(null);
       console.log("Starting to get recommendations...");
       
-      // Get user's location with high accuracy
+      let latitude = 19.0760; // Default to Mumbai coordinates
+      let longitude = 72.8777;
+      
+      // Try to get user's location, but fallback to default if it fails
       if ("geolocation" in navigator) {
         try {
           const position = await new Promise((resolve, reject) => {
             navigator.geolocation.getCurrentPosition(resolve, reject, {
-              enableHighAccuracy: true,
-              timeout: 10000,
-              maximumAge: 0
+              enableHighAccuracy: false,
+              timeout: 5000,
+              maximumAge: 60000
             });
           });
 
-          const { latitude, longitude } = position.coords;
+          latitude = position.coords.latitude;
+          longitude = position.coords.longitude;
           console.log("Got coordinates:", { latitude, longitude });
-
-          // Send coordinates to backend to get recommendations
-          const recommendationsResponse = await axios.post(
-            'http://127.0.0.1:5000/recommend_properties',
-            { 
-              latitude,
-              longitude,
-              seed: Math.random() // Add random seed to force different recommendations
-            },
-            {
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-              },
-              withCredentials: false
-            }
-          );
-
-          if (recommendationsResponse.data && recommendationsResponse.data.recommendations) {
-            // Add random images to recommendations
-            const recommendationsWithImages = recommendationsResponse.data.recommendations.map(rec => ({
-              ...rec,
-              image: propertyImages[Math.floor(Math.random() * propertyImages.length)]
-            }));
-            
-            setRecommendations(recommendationsWithImages);
-            setUserLocation(recommendationsResponse.data.location);
-            console.log("Set recommendations for location:", recommendationsWithImages);
-            return;
-          }
         } catch (geoError) {
-          console.error("Geolocation error:", geoError);
-          let errorMessage = "Unable to get your location.";
-          
-          if (geoError.code === 1) {
-            errorMessage = "Location access denied. Please enable location services in your browser settings.";
-          } else if (geoError.code === 2) {
-            errorMessage = "Location unavailable. Please check your device's location settings.";
-          } else if (geoError.code === 3) {
-            errorMessage = "Location request timed out. Please try again.";
-          }
-          
-          setError(errorMessage);
+          console.log("Geolocation error, using default coordinates:", geoError);
         }
+      }
+
+      // Send coordinates to backend to get recommendations
+      const recommendationsResponse = await axios.post(
+        'http://127.0.0.1:5000/recommend_properties',
+        { 
+          latitude,
+          longitude,
+          seed: Math.random()
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          withCredentials: false
+        }
+      );
+
+      if (recommendationsResponse.data && recommendationsResponse.data.recommendations) {
+        // Add random images to recommendations
+        const recommendationsWithImages = recommendationsResponse.data.recommendations.map(rec => ({
+          ...rec,
+          image: propertyImages[Math.floor(Math.random() * propertyImages.length)]
+        }));
+        
+        setRecommendations(recommendationsWithImages);
+        setUserLocation(recommendationsResponse.data.location);
+        console.log("Set recommendations for location:", recommendationsWithImages);
       } else {
-        setError("Geolocation is not supported by your browser.");
+        setError('No recommendations available at the moment');
       }
     } catch (error) {
       console.error("Recommendations error:", error);

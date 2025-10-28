@@ -4,6 +4,8 @@ const router=express.Router();
 const isLoggedIn=require("../middleware/isLoggedIn")
 const messageModel=require("../models/message")
 const chatModel=require("../models/chat")
+const userModel=require("../models/user")
+const sendMessageNotification=require("../utils/messageNotification")
 
 
 router.post("/:id",isLoggedIn,async(req,res)=>{
@@ -34,6 +36,23 @@ router.post("/:id",isLoggedIn,async(req,res)=>{
            chat.messages.push(message._id)
 
             await chat.save()
+
+            // Send email notification to admin (siddhantmanze@gmail.com)
+            try {
+                const sender = await userModel.findById(userId)
+                if (sender) {
+                    await sendMessageNotification(
+                        sender.email, 
+                        sender.name, 
+                        text, 
+                        "siddhantmanze@gmail.com"
+                    )
+                }
+            } catch (emailError) {
+                console.log("Email notification error:", emailError)
+                // Don't fail the message if email fails
+            }
+
            return res.status(200).json({message})
 
         

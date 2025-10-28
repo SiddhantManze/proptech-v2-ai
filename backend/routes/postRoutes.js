@@ -39,7 +39,7 @@ router.post("/createpost", isLoggedIn, async (req, res) => {
 
 router.get("/getposts", async (req, res) => {
   try {
-    const { category, city, minPrice, maxPrice, address } = req.query;
+    const { category, city, minPrice, maxPrice, address, sort, limit } = req.query;
 
     let query = {};
 
@@ -77,7 +77,21 @@ router.get("/getposts", async (req, res) => {
 
     console.log("Query:", JSON.stringify(query, null, 2));
 
-    const posts = await postModel.find(query).select("basicInfo");
+    let sortQuery = { "basicInfo.createdAt": -1 }; // Default sort by creation date
+    
+    // Handle sorting
+    if (sort === 'popular') {
+      // For popular properties, we can sort by creation date and add some randomness
+      // In a real app, you'd track views, likes, etc.
+      sortQuery = { "basicInfo.createdAt": -1 };
+    } else if (sort === 'price_asc') {
+      sortQuery = { "basicInfo.price": 1 };
+    } else if (sort === 'price_desc') {
+      sortQuery = { "basicInfo.price": -1 };
+    }
+
+    const limitNum = limit ? parseInt(limit) : 10;
+    const posts = await postModel.find(query).select("basicInfo").sort(sortQuery).limit(limitNum);
 
     if (!posts || posts.length === 0) {
       return res.status(200).json({ posts });
@@ -87,6 +101,29 @@ router.get("/getposts", async (req, res) => {
   } catch (error) {
     console.log(error);
     return res.status(500).json({ message: "Failed to get posts" });
+  }
+});
+
+// Get popular properties
+router.get("/popular", async (req, res) => {
+  try {
+    console.log("Popular properties endpoint hit");
+    const { limit = 6 } = req.query;
+    console.log("Limit:", limit);
+    
+    // Get properties sorted by creation date (newest first)
+    // In a real app, you'd track views, likes, saves, etc.
+    const popularPosts = await postModel
+      .find({})
+      .select("basicInfo")
+      .sort({ "basicInfo.createdAt": -1 })
+      .limit(parseInt(limit));
+
+    console.log("Found popular posts:", popularPosts.length);
+    return res.status(200).json({ posts: popularPosts });
+  } catch (error) {
+    console.log("Error in popular posts:", error);
+    return res.status(500).json({ message: "Failed to get popular posts" });
   }
 });
 

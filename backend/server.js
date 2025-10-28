@@ -13,6 +13,9 @@ const postRoute = require("./routes/postRoutes");
 const chatRoute = require("./routes/chatRoutes");
 const messageRoute = require("./routes/messageRoutes");
 const adminRoute=require("./routes/adminRoutes")
+const contactRoute = require("./routes/contactRoutes")
+const userModel = require("./models/user")
+const sendMessageNotification = require("./utils/messageNotification")
 
 const server = http.createServer(app);
 const io = socketIo(server, {
@@ -42,6 +45,7 @@ app.use("/api/post", postRoute);
 app.use("/api/chat", chatRoute);
 app.use("/api/message", messageRoute);
 app.use("/api/admin",adminRoute)
+app.use("/api/contact", contactRoute)
 
 
 
@@ -87,6 +91,23 @@ io.on("connection", (socket) => {
           message: "Message delivered",
         });
       }
+
+      // Send email notification to admin for all messages
+      try {
+        const sender = await userModel.findById(senderId);
+        if (sender) {
+          await sendMessageNotification(
+            sender.email,
+            sender.name,
+            text,
+            "siddhantmanze@gmail.com"
+          );
+        }
+      } catch (emailError) {
+        console.log("Email notification error:", emailError);
+        // Don't fail the message if email fails
+      }
+
     } catch (error) {
       console.error("Error handling message:", error);
       socket.emit("messageError", {

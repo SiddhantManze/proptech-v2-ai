@@ -3,6 +3,7 @@ import SearchProperty from "@/components/SearchProperty";
 import herosearch from "@/assets/hero-search.svg";
 import Footer from "@/components/Footer";
 import RecommendedProperties from "@/components/RecommendedProperties";
+import PopularProperties from "@/components/PopularProperties";
 
 function Homepage() {
   return (
@@ -22,6 +23,11 @@ function Homepage() {
         {/* Recommended Properties Section */}
         <div className="mt-8">
           <RecommendedProperties />
+        </div>
+
+        {/* Popular Properties Section */}
+        <div className="mt-12">
+          <PopularProperties />
         </div>
       </div>
       <Footer />

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import {
   MapPin,
   Bed,
@@ -58,6 +58,7 @@ export default function PropertyDetailPage() {
   const [saved, setSaved] = useState(false);
   const [pricePrediction, setPricePrediction] = useState(null);
   const [priceError, setPriceError] = useState(null);
+  const hasCalledAPI = useRef(false);
 
   const property = useLoaderData();
 
@@ -95,33 +96,56 @@ export default function PropertyDetailPage() {
 
   useEffect(() => {
     getCoordinates();
-    // Fetch predicted price when component mounts
-    const fetchPredictedPrice = async () => {
-      try {
-        setPriceError(null);
-        const response = await axios.post("http://127.0.0.1:5000/predict_price", {
-          region: property.basicInfo.city,
-          bhk: property.basicInfo.bedroom,
-          user_price: property.basicInfo.price
-        }, {
-          withCredentials: false,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        });
-        setPricePrediction(response.data);
-      } catch (error) {
-        console.error("Error fetching predicted price:", error);
-        if (error.response?.data) {
-          setPriceError(error.response.data);
-        } else {
-          setPriceError({ error: "Failed to fetch price prediction" });
-        }
-      }
-    };
-
-    fetchPredictedPrice();
   }, [property._id]);
+
+  useEffect(() => {
+    // Fetch predicted price when component mounts - only once
+    if (property && property.basicInfo && !pricePrediction && !hasCalledAPI.current) {
+      const fetchPredictedPrice = async () => {
+        try {
+          hasCalledAPI.current = true; // Mark API as called
+          setPriceError(null);
+          
+          // Map city names to valid regions for the ML service
+          const regionMapping = {
+            'Mumbai': 'Airoli',
+            'mumbai': 'Airoli',
+            'Bandra': 'Airoli',
+            'Powai': 'Airoli',
+            'Juhu': 'Airoli',
+            'Andheri': 'Airoli',
+            'Worli': 'Airoli',
+            'Malad': 'Airoli'
+          };
+          
+          // Use mapped region or fallback to Airoli
+          const region = regionMapping[property.basicInfo.city] || 'Airoli';
+          
+          const response = await axios.post("http://127.0.0.1:5000/predict_price", {
+            region: region,
+            bhk: parseInt(property.basicInfo.bedroom),
+            user_price: property.basicInfo.price
+          }, {
+            withCredentials: false,
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          });
+          setPricePrediction(response.data);
+        } catch (error) {
+          console.error("Error fetching predicted price:", error);
+          hasCalledAPI.current = false; // Reset on error so it can retry
+          if (error.response?.data) {
+            setPriceError(error.response.data);
+          } else {
+            setPriceError({ error: "Failed to fetch price prediction" });
+          }
+        }
+      };
+
+      fetchPredictedPrice();
+    }
+  }, [property?.basicInfo?.city, property?.basicInfo?.bedroom, property?.basicInfo?.price]);
 
   const handleSendMessage = async () => {
     try {
